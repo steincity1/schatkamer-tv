@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="@style/Theme.Leanback">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:colorPrimary">@color/brand</item>
+        <item name="android:colorAccent">@color/accent</item>
+    </style>
+    <color name="bg">#0E1240</color>
+    <color name="brand">#1B1F8A</color>
+    <color name="accent">#E5007E</color>
+</resources>
