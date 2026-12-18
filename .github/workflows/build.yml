@@ -26,12 +26,18 @@ jobs:
         with:
           gradle-version: 8.10.2
 
-      - name: Nieuwe bestanden uit de hoofdmap overnemen
+      - name: Nieuwe code uit de hoofdmap overnemen
         run: |
           if [ -d ../app/src ]; then cp -r ../app/src/. app/src/; fi
-          if [ -f ../app/build.gradle.kts ]; then cp ../app/build.gradle.kts app/build.gradle.kts; fi
+
+      - name: Sleutel klaarzetten
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: echo "$KEYSTORE_BASE64" | base64 -d > app/schatkamer.jks
 
       - name: Bouwen
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: gradle assembleRelease --stacktrace
 
       - name: APK hernoemen
