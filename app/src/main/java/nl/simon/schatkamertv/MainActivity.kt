@@ -30,7 +30,7 @@ class MainFragment : BrowseSupportFragment() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        title = "Schatkamer"
+        title = "Schatkamer  ·  versie ${versionName()}"
         headersState = HEADERS_ENABLED
         isHeadersTransitionOnBackEnabled = true
         brandColor = 0xFF1B1F8A.toInt()
@@ -44,6 +44,10 @@ class MainFragment : BrowseSupportFragment() {
         }
         load()
     }
+
+    private fun versionName(): String = try {
+        requireContext().packageManager.getPackageInfo(requireContext().packageName, 0).versionName ?: "?"
+    } catch (e: Exception) { "?" }
 
     private fun load() {
         Thread {
