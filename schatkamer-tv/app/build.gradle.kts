@@ -18,9 +18,9 @@ android {
     signingConfigs {
         create("release") {
             storeFile = file("schatkamer.jks")
-            storePassword = "schatkamer"
+            storePassword = System.getenv("KEYSTORE_PASSWORD")
             keyAlias = "schatkamer"
-            keyPassword = "schatkamer"
+            keyPassword = System.getenv("KEYSTORE_PASSWORD")
         }
     }
 
