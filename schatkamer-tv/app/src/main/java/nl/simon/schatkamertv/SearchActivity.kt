@@ -89,6 +89,9 @@ class SearchFragment : SearchSupportFragment(), SearchSupportFragment.SearchResu
                         val a = ArrayObjectAdapter(CardPresenter()); a.addAll(0, progs)
                         rows.add(ListRow(HeaderItem(1, "Programma's"), a))
                     }
+                    val msg = if (res.isEmpty()) "Niets gevonden voor \"$q\""
+                        else "${res.size} resultaten voor \"$q\" – druk op omlaag"
+                    Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show()
                 }
             } catch (e: Exception) {
                 activity?.runOnUiThread {

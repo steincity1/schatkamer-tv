@@ -1,6 +1,7 @@
 package nl.simon.schatkamertv
 
 import android.net.Uri
+import android.util.Base64
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
@@ -85,8 +86,11 @@ object Api {
         return "$day ${MONTHS.getOrElse(m - 1) { "" }} $y"
     }
 
-    fun thumb(url: String, width: Int = 456): String =
-        "$SITE/image-optimizer?url=${URLEncoder.encode(url, "UTF-8")}&width=$width&quality=80&format=webp"
+    fun thumb(url: String, width: Int = 456): String {
+        val enc = Base64.encodeToString(url.toByteArray(Charsets.UTF_8),
+            Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
+        return "$SITE/image-optimizer?url=$enc&width=$width&quality=80&format=webp"
+    }
 
     private fun programItem(p: JSONObject): Item? {
         val id = p.str("id") ?: return null
