@@ -150,20 +150,31 @@ object Api {
         return out
     }
 
-    fun search(query: String): List<Item> {
-        val d = getData("/search?query=" + URLEncoder.encode(query, "UTF-8"))
-        val arr = d.optJSONArray("results") ?: return emptyList()
-        return (0 until arr.length()).mapNotNull { searchItem(arr.getJSONObject(it)) }
+    data class Page(val items: List<Item>, val total: Int, val raw: Int)
+
+    /** Paginering: de server gebruikt 30 resultaten per pagina. We sturen de
+     *  gangbare parameternamen allemaal mee; de server pakt degene die hij kent. */
+    private fun pageParams(page: Int): String {
+        val o = page * PAGE_SIZE
+        return "&offset=$o&from=$o&start=$o&skip=$o&p=${page + 1}&pageNumber=${page + 1}"
     }
 
-    fun episodes(seriesId: String): List<Item> {
-        val d = getData("/search?seriesId=" + URLEncoder.encode(seriesId, "UTF-8"))
-        val arr = d.optJSONArray("results") ?: return emptyList()
-        return (0 until arr.length())
-            .mapNotNull { searchItem(arr.getJSONObject(it)) }
-            .filter { it.kind == Kind.PROGRAM }
-            .sortedBy { it.date ?: "" }
+    private fun searchPage(param: String, page: Int): Page {
+        val d = getData("/search?$param" + pageParams(page))
+        val arr = d.optJSONArray("results") ?: return Page(emptyList(), 0, 0)
+        val items = (0 until arr.length()).mapNotNull { searchItem(arr.getJSONObject(it)) }
+        return Page(items, d.optInt("total", items.size), arr.length())
     }
+
+    fun search(query: String, page: Int = 0): Page =
+        searchPage("query=" + URLEncoder.encode(query, "UTF-8"), page)
+
+    fun episodes(seriesId: String, page: Int = 0): Page {
+        val p = searchPage("seriesId=" + URLEncoder.encode(seriesId, "UTF-8"), page)
+        return p.copy(items = p.items.filter { it.kind == Kind.PROGRAM })
+    }
+
+    const val PAGE_SIZE = 30
 
     // ---------- Videostream ----------
 

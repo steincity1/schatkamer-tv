@@ -12,10 +12,6 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.TextView
 import androidx.fragment.app.FragmentActivity
-import androidx.leanback.app.VerticalGridSupportFragment
-import androidx.leanback.widget.ArrayObjectAdapter
-import androidx.leanback.widget.OnItemViewClickedListener
-import androidx.leanback.widget.VerticalGridPresenter
 
 /** Eenvoudig zoekscherm: tekstvak bovenaan, resultaten als raster eronder. */
 class SearchActivity : FragmentActivity() {
@@ -74,46 +70,38 @@ class SearchActivity : FragmentActivity() {
         if (q == current) return
         current = q
         if (q.length < 2) {
-            grid.show(emptyList()); status.text = ""; return
+            grid.clear(); status.text = ""; return
         }
         status.text = "Zoeken naar \"$q\"…"
-        Thread {
-            try {
-                val res = Api.search(q)
-                runOnUiThread {
-                    if (q != current) return@runOnUiThread
-                    // Series eerst, daarna programma's
-                    val sorted = res.filter { it.kind == Kind.SERIES } + res.filter { it.kind == Kind.PROGRAM }
-                    grid.show(sorted)
-                    status.text = if (sorted.isEmpty()) "Niets gevonden voor \"$q\""
-                        else "${sorted.size} resultaten – druk op omlaag om te kiezen"
-                }
-            } catch (e: Exception) {
-                runOnUiThread { status.text = "Zoeken mislukt: ${e.message}" }
-            }
-        }.start()
+        grid.search(q)
+    }
+
+    fun onResults(shown: Int, total: Int) {
+        status.text = when {
+            shown == 0 -> "Niets gevonden voor \"$current\""
+            shown < total -> "$total resultaten – scroll omlaag om meer te laden"
+            else -> "$shown resultaten"
+        }
     }
 }
 
-class ResultsFragment : VerticalGridSupportFragment() {
-    private val items = ArrayObjectAdapter(CardPresenter())
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        gridPresenter = VerticalGridPresenter().apply { numberOfColumns = 4 }
-        adapter = items
-        onItemViewClickedListener = OnItemViewClickedListener { _, item, _, _ ->
-            Nav.open(requireActivity(), item)
-        }
-    }
+class ResultsFragment : PagedGridFragment() {
+    private var q = ""
 
     override fun onViewCreated(view: android.view.View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         showTitle(false)
     }
 
-    fun show(list: List<Item>) {
-        items.clear()
-        if (list.isNotEmpty()) items.addAll(0, list)
+    fun search(query: String) { q = query; restart() }
+
+    override fun load(page: Int): Api.Page {
+        val p = Api.search(q, page)
+        // Per pagina: series eerst, daarna programma's
+        return p.copy(items = p.items.filter { it.kind == Kind.SERIES } + p.items.filter { it.kind == Kind.PROGRAM })
+    }
+
+    override fun onLoaded(shown: Int, total: Int, first: Boolean) {
+        (activity as? SearchActivity)?.onResults(shown, total)
     }
 }

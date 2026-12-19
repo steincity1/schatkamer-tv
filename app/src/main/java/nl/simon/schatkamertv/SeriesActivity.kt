@@ -3,10 +3,6 @@ package nl.simon.schatkamertv
 import android.os.Bundle
 import android.widget.Toast
 import androidx.fragment.app.FragmentActivity
-import androidx.leanback.app.VerticalGridSupportFragment
-import androidx.leanback.widget.ArrayObjectAdapter
-import androidx.leanback.widget.OnItemViewClickedListener
-import androidx.leanback.widget.VerticalGridPresenter
 
 class SeriesActivity : FragmentActivity() {
     companion object {
@@ -28,31 +24,20 @@ class SeriesActivity : FragmentActivity() {
     }
 }
 
-class SeriesFragment : VerticalGridSupportFragment() {
+class SeriesFragment : PagedGridFragment() {
 
-    private val items = ArrayObjectAdapter(CardPresenter())
+    private var seriesId = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val id = arguments?.getString(SeriesActivity.EXTRA_ID) ?: return
+        seriesId = arguments?.getString(SeriesActivity.EXTRA_ID) ?: return
         title = arguments?.getString(SeriesActivity.EXTRA_TITLE) ?: ""
-        gridPresenter = VerticalGridPresenter().apply { numberOfColumns = 4 }
-        adapter = items
-        onItemViewClickedListener = OnItemViewClickedListener { _, item, _, _ ->
-            Nav.open(requireActivity(), item)
-        }
-        Thread {
-            try {
-                val eps = Api.episodes(id)
-                activity?.runOnUiThread {
-                    items.addAll(0, eps)
-                    if (eps.isEmpty()) Toast.makeText(activity, "Geen afleveringen gevonden", Toast.LENGTH_LONG).show()
-                }
-            } catch (e: Exception) {
-                activity?.runOnUiThread {
-                    Toast.makeText(activity, "Laden mislukt: ${e.message}", Toast.LENGTH_LONG).show()
-                }
-            }
-        }.start()
+        restart()
+    }
+
+    override fun load(page: Int): Api.Page = Api.episodes(seriesId, page)
+
+    override fun onLoaded(shown: Int, total: Int, first: Boolean) {
+        if (first && shown == 0) Toast.makeText(activity, "Geen afleveringen gevonden", Toast.LENGTH_LONG).show()
     }
 }
