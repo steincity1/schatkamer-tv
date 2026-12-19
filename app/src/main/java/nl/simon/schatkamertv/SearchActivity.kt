@@ -274,10 +274,13 @@ class ResultsFragment : PagedGridFragment() {
 
     fun search(query: String) { q = query; restart() }
 
-    /** True als het raster niet verder omhoog kan (bovenste rij). */
+    /** True als de focus op de bovenste rij staat (eerste 4 tegels). */
     fun gridAtTop(): Boolean {
         val rv = findRecycler(view) ?: return true
-        return !rv.canScrollVertically(-1)
+        val fc = rv.focusedChild ?: return true
+        val pos = rv.getChildAdapterPosition(fc)
+        if (pos == androidx.recyclerview.widget.RecyclerView.NO_POSITION) return true
+        return pos < 4   // 4 kolommen = bovenste rij
     }
 
     private fun findRecycler(v: View?): androidx.recyclerview.widget.RecyclerView? {
