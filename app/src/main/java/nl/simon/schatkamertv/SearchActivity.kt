@@ -24,6 +24,11 @@ import androidx.fragment.app.FragmentActivity
  *  en een zoekgeschiedenis zolang het zoekvak leeg is. */
 class SearchActivity : FragmentActivity() {
 
+    companion object {
+        const val EXTRA_QUERY = "query"
+    }
+
+
     private lateinit var query: EditText
     private lateinit var status: TextView
     private lateinit var grid: ResultsFragment
@@ -44,6 +49,11 @@ class SearchActivity : FragmentActivity() {
         historyList = findViewById(R.id.historyList)
         filterPlayable = findViewById(R.id.filterPlayable)
         filterType = findViewById(R.id.filterType)
+        // Zorg dat de pijltjes vanuit het zoekvak op de filterknoppen landen,
+        // en geef ze een duidelijke markering als ze geselecteerd zijn.
+        query.nextFocusDownId = R.id.filterPlayable
+        glow(filterPlayable)
+        glow(filterType)
         updateFilterLabels()
         filterPlayable.setOnClickListener {
             Store.setOnlyPlayable(this, !Store.onlyPlayable(this))
@@ -82,6 +92,21 @@ class SearchActivity : FragmentActivity() {
         }, 300)
 
         showHistory()
+
+        // Zoekterm meegegeven vanaf het hoofdscherm? Meteen uitvoeren.
+        val preset = intent.getStringExtra(EXTRA_QUERY)
+        if (!preset.isNullOrBlank()) {
+            query.setText(preset)
+            query.setSelection(preset.length)
+            hideKeyboard()
+            run(preset.trim())
+        }
+    }
+
+    private fun glow(b: Button) {
+        val base = 0x22FFFFFF.toInt()
+        b.setBackgroundColor(base)
+        b.setOnFocusChangeListener { v, f -> v.setBackgroundColor(if (f) 0x55FFFFFF.toInt() else base) }
     }
 
     private fun updateFilterLabels() {

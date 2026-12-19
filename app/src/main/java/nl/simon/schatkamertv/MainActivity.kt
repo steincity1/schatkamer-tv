@@ -42,7 +42,12 @@ class MainFragment : BrowseSupportFragment() {
             startActivity(Intent(requireContext(), SearchActivity::class.java))
         }
         onItemViewClickedListener = OnItemViewClickedListener { _, item, _, _ ->
-            Nav.open(requireActivity(), item)
+            if (item is String) {
+                startActivity(Intent(requireContext(), SearchActivity::class.java)
+                    .putExtra(SearchActivity.EXTRA_QUERY, item))
+            } else {
+                Nav.open(requireActivity(), item)
+            }
         }
         load()
     }
@@ -78,11 +83,19 @@ class MainFragment : BrowseSupportFragment() {
         rows.add(ListRow(HeaderItem(rows.size().toLong(), title), a))
     }
 
+    private fun addTermRow(title: String, terms: List<String>) {
+        if (terms.isEmpty()) return
+        val a = ArrayObjectAdapter(SearchTermPresenter())
+        a.addAll(0, terms)
+        rows.add(ListRow(HeaderItem(rows.size().toLong(), title), a))
+    }
+
     private fun rebuild() {
         val ctx = context ?: return
         rows.clear()
         addRow("Verder kijken", Store.continueWatching(ctx))
         addRow("Favorieten", Store.favorites(ctx))
+        addTermRow("Eerder gezocht", SearchHistory.all(ctx))
         apiSections.forEach { s ->
             addRow(s.title, Store.applyFilters(ctx, s.items))
         }
