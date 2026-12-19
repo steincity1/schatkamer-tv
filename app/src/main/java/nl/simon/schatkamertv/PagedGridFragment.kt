@@ -27,7 +27,7 @@ abstract class PagedGridFragment : VerticalGridSupportFragment() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        gridPresenter = VerticalGridPresenter().apply { numberOfColumns = 4 }
+        gridPresenter = VerticalGridPresenter().apply { numberOfColumns = 3 }
         adapter = items
         onItemViewClickedListener = OnItemViewClickedListener { _, item, _, _ ->
             Nav.open(requireActivity(), item)

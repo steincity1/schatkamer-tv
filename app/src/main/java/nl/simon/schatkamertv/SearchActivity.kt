@@ -280,7 +280,7 @@ class ResultsFragment : PagedGridFragment() {
         val fc = rv.focusedChild ?: return true
         val pos = rv.getChildAdapterPosition(fc)
         if (pos == androidx.recyclerview.widget.RecyclerView.NO_POSITION) return true
-        return pos < 4   // 4 kolommen = bovenste rij
+        return pos < 3   // 3 kolommen = bovenste rij
     }
 
     private fun findRecycler(v: View?): androidx.recyclerview.widget.RecyclerView? {
