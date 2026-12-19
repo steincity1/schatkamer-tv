@@ -29,17 +29,37 @@ class PlayerActivity : Activity() {
     companion object {
         const val EXTRA_ID = "id"
         const val EXTRA_TITLE = "title"
+        const val EXTRA_SUBTITLE = "subtitle"
+        const val EXTRA_IMAGE = "image"
+        const val EXTRA_DATE = "date"
+        const val EXTRA_MEDIATYPE = "mediaType"
     }
 
     private var player: ExoPlayer? = null
     private lateinit var view: PlayerView
     private lateinit var status: TextView
     private var destroyed = false
+    private lateinit var self: Item
+    private val saver = android.os.Handler(android.os.Looper.getMainLooper())
+    private val saveTick = object : Runnable {
+        override fun run() {
+            saveProgress()
+            saver.postDelayed(this, 10_000)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val id = intent.getStringExtra(EXTRA_ID) ?: run { finish(); return }
         val title = intent.getStringExtra(EXTRA_TITLE) ?: ""
+        self = Item(
+            Kind.PROGRAM, id, title,
+            intent.getStringExtra(EXTRA_SUBTITLE) ?: "",
+            intent.getStringExtra(EXTRA_IMAGE),
+            true,
+            intent.getStringExtra(EXTRA_DATE),
+            intent.getStringExtra(EXTRA_MEDIATYPE)
+        )
 
         val root = FrameLayout(this)
         root.setBackgroundColor(Color.BLACK)
@@ -115,7 +135,25 @@ class PlayerActivity : Activity() {
             .build()
         p.setMediaItem(item)
         p.prepare()
+        val resume = Store.resumePos(this, self.id)
+        if (resume > 0) {
+            p.seekTo(resume)
+            Toast.makeText(this, "Verdergegaan waar je gebleven was", Toast.LENGTH_SHORT).show()
+        }
         p.playWhenReady = true
+        saver.postDelayed(saveTick, 10_000)
+    }
+
+    private fun saveProgress() {
+        val p = player ?: return
+        val dur = if (p.duration > 0) p.duration else 0L
+        Store.saveProgress(this, self, p.currentPosition, dur)
+    }
+
+    private fun toggleFavorite() {
+        val now = Store.toggleFavorite(this, self)
+        Toast.makeText(this, if (now) "Toegevoegd aan favorieten" else "Uit favorieten gehaald",
+            Toast.LENGTH_SHORT).show()
     }
 
     private fun fail(msg: String) {
@@ -142,6 +180,9 @@ class PlayerActivity : Activity() {
                 KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> {
                     view.showController(); return true
                 }
+                KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_BOOKMARK, KeyEvent.KEYCODE_PROG_YELLOW -> {
+                    toggleFavorite(); return true
+                }
             }
         }
         return view.dispatchKeyEvent(event) || super.dispatchKeyEvent(event)
@@ -159,11 +200,14 @@ class PlayerActivity : Activity() {
 
     override fun onPause() {
         super.onPause()
+        saveProgress()
         player?.pause()
     }
 
     override fun onDestroy() {
         destroyed = true
+        saver.removeCallbacks(saveTick)
+        saveProgress()
         player?.release()
         player = null
         super.onDestroy()

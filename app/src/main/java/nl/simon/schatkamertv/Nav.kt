@@ -17,6 +17,10 @@ object Nav {
                     Intent(activity, PlayerActivity::class.java)
                         .putExtra(PlayerActivity.EXTRA_ID, it.id)
                         .putExtra(PlayerActivity.EXTRA_TITLE, it.title)
+                        .putExtra(PlayerActivity.EXTRA_SUBTITLE, it.subtitle)
+                        .putExtra(PlayerActivity.EXTRA_IMAGE, it.image)
+                        .putExtra(PlayerActivity.EXTRA_DATE, it.date)
+                        .putExtra(PlayerActivity.EXTRA_MEDIATYPE, it.mediaType)
                 )
             }
             Kind.SERIES -> activity.startActivity(

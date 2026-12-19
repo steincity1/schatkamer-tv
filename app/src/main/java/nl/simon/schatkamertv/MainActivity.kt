@@ -27,6 +27,8 @@ class MainActivity : FragmentActivity() {
 class MainFragment : BrowseSupportFragment() {
 
     private val rows = ArrayObjectAdapter(ListRowPresenter())
+    private var apiSections: List<Section> = emptyList()
+    private var loaded = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,6 +47,12 @@ class MainFragment : BrowseSupportFragment() {
         load()
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Verder kijken / favorieten kunnen gewijzigd zijn; opnieuw opbouwen.
+        if (loaded) rebuild()
+    }
+
     private fun versionName(): String = try {
         requireContext().packageManager.getPackageInfo(requireContext().packageName, 0).versionName ?: "?"
     } catch (e: Exception) { "?" }
@@ -53,21 +61,30 @@ class MainFragment : BrowseSupportFragment() {
         Thread {
             try {
                 val sections = Api.home()
-                activity?.runOnUiThread { fill(sections) }
+                activity?.runOnUiThread { apiSections = sections; loaded = true; rebuild() }
             } catch (e: Exception) {
                 activity?.runOnUiThread {
-                    Toast.makeText(activity, "Laden mislukt: ${e.message}", Toast.LENGTH_LONG).show()
+                    loaded = true; rebuild()
+                    Toast.makeText(activity, "Startpagina laden mislukt: ${e.message}", Toast.LENGTH_LONG).show()
                 }
             }
         }.start()
     }
 
-    private fun fill(sections: List<Section>) {
+    private fun addRow(title: String, items: List<Item>) {
+        if (items.isEmpty()) return
+        val a = ArrayObjectAdapter(CardPresenter())
+        a.addAll(0, items)
+        rows.add(ListRow(HeaderItem(rows.size().toLong(), title), a))
+    }
+
+    private fun rebuild() {
+        val ctx = context ?: return
         rows.clear()
-        sections.forEachIndexed { i, s ->
-            val a = ArrayObjectAdapter(CardPresenter())
-            a.addAll(0, s.items)
-            rows.add(ListRow(HeaderItem(i.toLong(), s.title), a))
+        addRow("Verder kijken", Store.continueWatching(ctx))
+        addRow("Favorieten", Store.favorites(ctx))
+        apiSections.forEach { s ->
+            addRow(s.title, Store.applyFilters(ctx, s.items))
         }
     }
 }

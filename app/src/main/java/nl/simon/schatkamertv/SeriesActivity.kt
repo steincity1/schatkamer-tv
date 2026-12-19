@@ -35,7 +35,11 @@ class SeriesFragment : PagedGridFragment() {
         restart()
     }
 
-    override fun load(page: Int): Api.Page = Api.episodes(seriesId, page)
+    override fun load(page: Int): Api.Page {
+        val ctx = requireContext()
+        val p = Api.episodes(seriesId, page, Store.onlyPlayable(ctx))
+        return p.copy(items = Store.applyFilters(ctx, p.items))
+    }
 
     override fun onLoaded(shown: Int, total: Int, first: Boolean) {
         if (first && shown == 0) Toast.makeText(activity, "Geen afleveringen gevonden", Toast.LENGTH_LONG).show()

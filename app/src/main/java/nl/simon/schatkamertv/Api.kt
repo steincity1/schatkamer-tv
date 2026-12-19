@@ -19,7 +19,8 @@ data class Item(
     val subtitle: String,
     val image: String?,
     val playable: Boolean = true,
-    val date: String? = null
+    val date: String? = null,
+    val mediaType: String? = null
 )
 
 data class Section(val title: String, val items: List<Item>)
@@ -99,7 +100,7 @@ object Api {
         val date = p.str("publishedAt")
         val bc = p.optJSONObject("broadcaster")?.str("name")
         val sub = listOfNotNull(series?.takeIf { it != title }, fmtDate(date), bc).joinToString(" · ")
-        return Item(Kind.PROGRAM, id, title, sub, img(p, "image"), p.optBoolean("isPlayable", true), date)
+        return Item(Kind.PROGRAM, id, title, sub, img(p, "image"), p.optBoolean("isPlayable", true), date, p.str("mediaType"))
     }
 
     private fun seriesItem(s: JSONObject): Item? {
@@ -122,7 +123,7 @@ object Api {
                 if (t.isEmpty()) t = listOfNotNull(st, fmtDate(date)).joinToString(" ")
                 val sub = listOfNotNull(st?.takeIf { it != t }, fmtDate(date), r.str("broadcaster"))
                     .joinToString(" · ")
-                Item(Kind.PROGRAM, id, t, sub, img(r, "image"), r.optBoolean("isPlayable", true), date)
+                Item(Kind.PROGRAM, id, t, sub, img(r, "image"), r.optBoolean("isPlayable", true), date, r.str("mediaType"))
             }
             else -> null
         }
@@ -159,18 +160,23 @@ object Api {
         return "&offset=$o&from=$o&start=$o&skip=$o&p=${page + 1}&pageNumber=${page + 1}"
     }
 
-    private fun searchPage(param: String, page: Int): Page {
-        val d = getData("/search?$param" + pageParams(page))
+    /** De server kent een "alleen afspeelbaar"-filter; we sturen de bekende
+     *  parameternamen mee zodat de server de niet-speelbare items al weglaat. */
+    private fun playableParam(on: Boolean): String =
+        if (on) "&playable=true&isPlayable=true&playableOnly=true" else ""
+
+    private fun searchPage(param: String, page: Int, onlyPlayable: Boolean): Page {
+        val d = getData("/search?$param" + pageParams(page) + playableParam(onlyPlayable))
         val arr = d.optJSONArray("results") ?: return Page(emptyList(), 0, 0)
         val items = (0 until arr.length()).mapNotNull { searchItem(arr.getJSONObject(it)) }
         return Page(items, d.optInt("total", items.size), arr.length())
     }
 
-    fun search(query: String, page: Int = 0): Page =
-        searchPage("query=" + URLEncoder.encode(query, "UTF-8"), page)
+    fun search(query: String, page: Int = 0, onlyPlayable: Boolean = false): Page =
+        searchPage("query=" + URLEncoder.encode(query, "UTF-8"), page, onlyPlayable)
 
-    fun episodes(seriesId: String, page: Int = 0): Page {
-        val p = searchPage("seriesId=" + URLEncoder.encode(seriesId, "UTF-8"), page)
+    fun episodes(seriesId: String, page: Int = 0, onlyPlayable: Boolean = false): Page {
+        val p = searchPage("seriesId=" + URLEncoder.encode(seriesId, "UTF-8"), page, onlyPlayable)
         return p.copy(items = p.items.filter { it.kind == Kind.PROGRAM })
     }
 
