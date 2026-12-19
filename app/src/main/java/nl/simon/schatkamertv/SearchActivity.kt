@@ -125,6 +125,28 @@ class SearchActivity : FragmentActivity() {
             .hideSoftInputFromWindow(query.windowToken, 0)
     }
 
+    /** Vanaf de bovenste rij resultaten met pijltje-omhoog terug naar het zoekvak. */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN && event.keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+            val f = currentFocus
+            val results = findViewById<View>(R.id.results)
+            if (f != null && isDescendant(results, f) && grid.gridAtTop()) {
+                query.requestFocus()
+                return true
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    private fun isDescendant(parent: View?, child: View?): Boolean {
+        var v: android.view.ViewParent? = child?.parent
+        while (v != null) {
+            if (v === parent) return true
+            v = v.parent
+        }
+        return false
+    }
+
     private fun schedule(q: String, delay: Long) {
         pending?.let { main.removeCallbacks(it) }
         val r = Runnable { run(q.trim()) }
@@ -251,6 +273,22 @@ class ResultsFragment : PagedGridFragment() {
     }
 
     fun search(query: String) { q = query; restart() }
+
+    /** True als het raster niet verder omhoog kan (bovenste rij). */
+    fun gridAtTop(): Boolean {
+        val rv = findRecycler(view) ?: return true
+        return !rv.canScrollVertically(-1)
+    }
+
+    private fun findRecycler(v: View?): androidx.recyclerview.widget.RecyclerView? {
+        if (v is androidx.recyclerview.widget.RecyclerView) return v
+        if (v is ViewGroup) {
+            for (i in 0 until v.childCount) {
+                findRecycler(v.getChildAt(i))?.let { return it }
+            }
+        }
+        return null
+    }
 
     override fun load(page: Int): Api.Page {
         val ctx = requireContext()
